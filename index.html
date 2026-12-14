@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le record du trône</title>
+<meta name="claude:search" content="Chronomètre humoristique pour les toilettes : le chrono démarre à l'ouverture de la page, on appuie sur J'ai fini en sortant et on reçoit un titre selon son temps. Au-delà de 5 minutes, un message de squatteur propose un itinéraire vers des toilettes publiques. Style carrelage de salle de bain bleu canard avec accents dorés de trône.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0e5a68,#082f37);--tile:light-dark(#11697a,#0b3c46);--ink:#fff;--card:light-dark(#f6f4ef,#14262b);--cink:light-dark(#10282d,#eef4f5);--gold:#f4b400;--red:#e8412c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100svh;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;background:var(--bg);background-image:linear-gradient(var(--tile) 2px,transparent 2px),linear-gradient(90deg,var(--tile) 2px,transparent 2px);background-size:56px 56px}
+h1,.big{font-family:Bungee,Impact,sans-serif;font-weight:400}
+button,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:560px;margin:0 auto;padding:28px 16px 40px;display:grid;gap:18px}
+header{text-align:center}
+h1{font-size:clamp(32px,9vw,48px);line-height:1.05;margin:0;color:var(--gold);text-shadow:0 3px 0 #0006}
+header p{margin:6px 0 0;opacity:.85}
+</style>
+<main>
+<header>
+<h1>Le record du trône</h1>
+<p>Le chrono tourne depuis que tu as scanné. Tu peux ranger ton téléphone.</p>
+</header>
+
+<style>
+.card{background:var(--card);color:var(--cink);border-radius:22px;padding:22px 18px;box-shadow:0 10px 0 #0003;text-align:center}
+.big{font-size:clamp(64px,22vw,112px);line-height:1;margin:6px 0 4px;letter-spacing:1px;font-variant-numeric:tabular-nums}
+.lbl{font-size:14px;opacity:.7}
+.run .big{color:var(--cink)}
+.over .big{color:var(--red)}
+label{display:block;text-align:start;font-weight:600;font-size:14px;margin:18px 0 6px}
+input{width:100%;min-height:48px;font-size:16px;border-radius:12px;border:2px solid light-dark(#cfd8da,#2b4a51);background:light-dark(#fff,#0d1d21);color:var(--cink);padding:0 14px}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{display:block;width:100%;min-height:56px;margin-top:14px;border:0;border-radius:14px;background:var(--gold);color:#1d1600;font-weight:800;font-size:19px;cursor:pointer;text-decoration:none;line-height:56px;box-shadow:0 5px 0 #a87b00}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #a87b00}
+.btn.alt{background:transparent;color:var(--cink);box-shadow:none;border:2px solid currentColor;font-size:16px;line-height:52px}
+.btn.red{background:var(--red);color:#fff;box-shadow:0 5px 0 #9c2414}
+</style>
+<section class="card run" id="run">
+<div class="lbl">Temps écoulé</div>
+<div class="big" id="clock">0:00</div>
+<div class="lbl" id="hint">Prends ton temps. Enfin, pas trop.</div>
+<label for="name">Ton pseudo pour la postérité</label>
+<input id="name" maxlength="24" autocomplete="nickname" placeholder="Ex. Le Baron du Bidet">
+<button class="btn" id="done">J'ai fini</button>
+</section>
+
+<style>
+.title{font-family:Bungee,Impact,sans-serif;font-size:clamp(28px,8vw,40px);line-height:1.05;margin:4px 0 6px;color:var(--cink)}
+.quip{margin:0 auto;max-width:36ch}
+.squat{background:var(--red);color:#fff;border-radius:16px;padding:16px;margin-top:18px;text-align:start}
+.squat strong{display:block;font-size:20px;margin-bottom:4px}
+.squat .btn{background:#fff;color:var(--red);box-shadow:0 5px 0 #0003}
+.pb{margin-top:16px;font-size:14px;opacity:.75}
+[hidden]{display:none!important}
+</style>
+<section class="card" id="res" hidden>
+<div class="lbl" id="who">Verdict</div>
+<div class="big" id="final">0:00</div>
+<div class="title" id="rank"></div>
+<p class="quip" id="quip"></p>
+<div class="squat" id="squat" hidden>
+<strong>Tu squattes.</strong>
+Au-delà de 5 minutes, on considère que tu as emménagé. Voici des toilettes où tu dérangeras moins :
+<a class="btn" id="maps" href="https://maps.apple.com/?q=toilettes%20publiques">Toilettes les plus proches</a>
+</div>
+<div class="pb" id="pb"></div>
+<button class="btn" id="copy">Copier mon score pour frimer</button>
+<button class="btn alt" id="again">Nouvelle session</button>
+</section>
+</main>
+
+<script>
+{
+const K='trone_start',KN='trone_name',KB='trone_best',LIMIT=300;
+const $=id=>document.getElementById(id);
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const ranks=[
+ [60,'Commando','Entré, sorti, personne n\'a rien vu. Respect.'],
+ [120,'Sprinteur','Efficace, propre, sans fioritures. Un professionnel.'],
+ [210,'Ponctuel','Le temps réglementaire. Ni plus, ni moins.'],
+ [LIMIT,'Lecteur assidu','Tu as fini ton fil d\'actu, avoue.'],
+ [Infinity,'Locataire officiel','Le trône t\'appartient désormais. Pense à payer le loyer.']
+];
+const hints=[[60,'Prends ton temps. Enfin, pas trop.'],[180,'Ça avance ?'],[LIMIT,'On commence à se poser des questions dehors.'],[Infinity,'Tu as dépassé les 5 minutes. On le saura.']];
+
+let start=+ls.get(K),tick=null,last=0;
+if(!start||Date.now()-start>3600e3){start=Date.now();ls.set(K,start)}
+$('name').value=ls.get(KN)||'';
+$('name').addEventListener('input',e=>ls.set(KN,e.target.value.trim()));
+
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(!ios)$('maps').href='https://www.google.com/maps/search/toilettes+publiques';
+
+function upd(){
+ const s=(Date.now()-start)/1000;
+ $('clock').textContent=fmt(s);
+ $('run').classList.toggle('over',s>LIMIT);
+ $('hint').textContent=hints.find(h=>s<h[0])[1];
+}
+function run(){$('run').hidden=false;$('res').hidden=true;upd();clearInterval(tick);tick=setInterval(upd,250)}
+
+$('done').addEventListener('click',()=>{
+ clearInterval(tick);
+ last=(Date.now()-start)/1000;
+ ls.del(K);
+ const r=ranks.find(x=>last<x[0]);
+ const n=$('name').value.trim();
+ $('who').textContent=n?'Verdict pour '+n:'Verdict';
+ $('final').textContent=fmt(last);
+ $('rank').textContent=r[1];
+ $('quip').textContent=r[2];
+ $('squat').hidden=last<=LIMIT;
+ const best=+ls.get(KB);
+ if(!best||last<best){ls.set(KB,last);$('pb').textContent=best?'Nouveau record perso ! L\'ancien : '+fmt(best):'Premier passage enregistré sur ce téléphone.'}
+ else $('pb').textContent='Ton record perso : '+fmt(best);
+ $('run').hidden=true;$('res').hidden=false;
+ $('copy').textContent='Copier mon score pour frimer';
+ window.scrollTo(0,0);
+});
+
+$('copy').addEventListener('click',async()=>{
+ const n=$('name').value.trim();
+ const t=(n?n+' a':'J\'ai')+' tenu '+fmt(last)+' sur le trône. Titre obtenu : '+$('rank').textContent+' 🚽👑';
+ try{await navigator.clipboard.writeText(t);$('copy').textContent='Copié, va frimer'}catch(e){$('copy').textContent=t}
+});
+
+$('again').addEventListener('click',()=>{start=Date.now();ls.set(K,start);run()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('run').hidden)upd()});
+run();
+}
+</script>
+</body>
+</html>
