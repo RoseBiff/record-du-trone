@@ -76,10 +76,30 @@ Au-delà de 5 minutes, on considère que tu as emménagé. Voici des toilettes o
 <button class="btn" id="copy">Copier mon score pour frimer</button>
 <button class="btn alt" id="again">Nouvelle session</button>
 </section>
+
+<style>
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.board{background:var(--card);color:var(--cink);border-radius:18px;padding:16px;box-shadow:0 8px 0 #0003}
+.board h2{font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:20px;margin:0 0 8px}
+.board ol{list-style:none;margin:0;padding:0}
+.board li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid light-dark(#e3e0d8,#24393f)}
+.board li:first-child{border-top:0}
+.board .n{width:1.6em;font-weight:800;opacity:.6}
+.board .p{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board .t{font-weight:800;font-variant-numeric:tabular-nums}
+.board li.me{background:var(--gold);color:#1d1600;border-radius:8px;padding-inline:8px;margin-inline:-8px}
+.board .empty{opacity:.6;font-size:14px}
+</style>
+<section class="boards" id="boards" hidden>
+<div class="board"><h2>Les plus rapides</h2><ol id="fast"></ol></div>
+<div class="board"><h2>Les pires squatteurs</h2><ol id="slow"></ol></div>
+</section>
 </main>
 
 <script>
 {
+// Supabase : coller ici la Project URL et la clé anon / publishable
+const SB_URL='',SB_KEY='';
 const K='trone_start',KN='trone_name',KB='trone_best',LIMIT=300;
 const $=id=>document.getElementById(id);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -126,7 +146,38 @@ $('done').addEventListener('click',()=>{
  $('run').hidden=true;$('res').hidden=false;
  $('copy').textContent='Copier mon score pour frimer';
  window.scrollTo(0,0);
+ save(n||'Anonyme du trône',Math.round(last));
 });
+
+let mine=null;
+const api=(q,o={})=>fetch(SB_URL+'/rest/v1/scores'+q,{...o,headers:{apikey:SB_KEY,'Content-Type':'application/json',...(o.headers||{})}});
+async function save(name,seconds){
+ if(!SB_URL||seconds<3)return;
+ try{const r=await api('',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({name:name.slice(0,24),seconds})});
+  if(r.ok){const d=await r.json();mine=d[0]&&d[0].id}}catch(e){}
+ load();
+}
+function fill(ol,rows){
+ ol.replaceChildren();
+ if(!rows.length){const li=document.createElement('li');li.className='empty';li.textContent='Personne encore. Le trône t\'attend.';ol.append(li);return}
+ rows.forEach((r,i)=>{
+  const li=document.createElement('li');if(r.id===mine)li.className='me';
+  const n=document.createElement('span');n.className='n';n.textContent=i+1;
+  const p=document.createElement('span');p.className='p';p.textContent=r.name;
+  const t=document.createElement('span');t.className='t';t.textContent=fmt(r.seconds);
+  li.append(n,p,t);ol.append(li);
+ });
+}
+async function load(){
+ if(!SB_URL)return;
+ try{
+  const [a,b]=await Promise.all([api('?select=id,name,seconds&order=seconds.asc&limit=5'),api('?select=id,name,seconds&order=seconds.desc&limit=5')]);
+  if(!a.ok||!b.ok)return;
+  fill($('fast'),await a.json());fill($('slow'),await b.json());
+  $('boards').hidden=false;
+ }catch(e){}
+}
+load();
 
 $('copy').addEventListener('click',async()=>{
  const n=$('name').value.trim();
